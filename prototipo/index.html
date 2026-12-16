@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rewind, prototipo</title>
+<meta name="claude:search" content="Prototipo di gioco a bivi per telefono: un ragazzo scorre il feed social e l'algoritmo lo spinge verso contenuti tossici. A ogni scelta un piccolo grafo causale mostra l'effetto su tempo online, sonno, amici, tossicità del feed e umore, con il confronto controfattuale. Alla fine si può riavvolgere e cambiare scelta. Simile a una visual novel educativa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff4ee,#17111a);--ink:light-dark(#1d1420,#f7ecf1);--mute:light-dark(#6b5a66,#b9a6b2);
+--card:light-dark(#ffffff,#241b28);--line:light-dark(#ecd9d6,#3a2d3e);
+--bad:light-dark(#d81b55,#ff4f86);--good:light-dark(#2563d9,#6aa2ff);--top:light-dark(#2a1630,#0e0a10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,system-ui,sans-serif;line-height:1.05;margin:0}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(16px,4vw)}
+header{background:var(--top);color:#f7ecf1;padding:20px 0 0}
+.hd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:end}
+.hd h1{font-size:clamp(34px,7vw,52px);font-weight:800}
+.hd p{color:#d8c4cf;margin:8px 0 18px;max-width:34em}
+.phone{width:min(46vw,210px);background:#0b080c;border-radius:28px 28px 0 0;padding:12px 10px 0;border:3px solid #3b2a40;border-bottom:0;box-shadow:0 -6px 30px rgba(255,79,134,.15)}
+.notch{width:50px;height:6px;border-radius:3px;background:#2b2030;margin:0 auto 10px}
+.feed{display:grid;gap:7px;height:190px;overflow:hidden}
+.post{border-radius:12px;padding:9px 10px;color:#fff;font:600 13px/1.25 Inter,sans-serif;min-height:56px;display:flex;flex-direction:column;justify-content:space-between;transition:background .6s}
+.post small{font-weight:400;opacity:.8;font-size:13px}
+.meter{margin-top:6px;display:flex;align-items:center;gap:8px;font-size:13px;color:#d8c4cf;padding-bottom:10px}
+.meter b{flex:1;height:8px;border-radius:4px;background:#3b2a40;overflow:hidden}
+.meter i{display:block;height:100%;background:#ff4f86;transition:width .6s}
+main{padding:22px 0 40px}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.step{font-size:14px;color:var(--mute);font-weight:600}
+.scene h2{font-size:clamp(26px,5vw,34px);margin:6px 0 10px}
+.scene p{margin:0 0 12px;max-width:60ch}
+.choices{display:grid;gap:10px;margin-top:14px}
+button{font:600 16px/1.3 Inter,sans-serif;min-height:48px;border-radius:14px;cursor:pointer;color:var(--ink);background:var(--card);border:2px solid var(--line);padding:12px 14px;text-align:left}
+button:hover{border-color:var(--ink)}
+button:focus-visible{outline:3px solid var(--good);outline-offset:2px}
+button.pick{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+button:disabled:not(.pick){opacity:.5;cursor:default}
+.primary{background:var(--bad);border-color:var(--bad);color:#fff;text-align:center;margin-top:14px;width:100%}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.panel h3{font-size:19px;margin-bottom:4px}
+.panel .sub{font-size:14px;color:var(--mute);margin:0 0 8px}
+svg{display:block;width:100%;height:auto}
+.why{font-size:15px;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--bg)}
+.cf{display:grid;gap:8px;margin-top:10px}
+.cfr{display:grid;grid-template-columns:minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:14px}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:3px}
+.bar i{display:block;height:100%}
+.vars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.v{font-size:13px;color:var(--mute)}
+.v b{display:block;font:800 22px/1.1 Sora,sans-serif;color:var(--ink)}
+.v em{font-style:normal;font-size:13px;font-weight:600}
+.up{color:var(--good)}.dn{color:var(--bad)}
+.tl{display:grid;gap:8px;margin:12px 0}
+.tr{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.tr button{min-height:44px;padding:8px 12px;font-size:14px}
+.end h2{font-size:clamp(30px,6vw,44px);margin:6px 0 12px}
+details{margin-top:28px;border-top:1px solid var(--line);padding-top:14px}
+summary{cursor:pointer;font-weight:600;min-height:44px}
+details li{margin-bottom:6px}
+.note{font-size:13px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap hd">
+    <div>
+      <h1>Rewind</h1>
+      <p>Una settimana nel feed di Leo, 15 anni. Ogni tua scelta cambia cosa gli mostra l'algoritmo, e il grafo ti mostra perché.</p>
+    </div>
+    <div class="phone" aria-label="Il feed di Leo">
+      <div class="notch"></div>
+      <div class="feed" id="feed"></div>
+      <div class="meter">Tossicità <b><i id="mt"></i></b></div>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="grid">
+    <section id="left"></section>
+    <aside class="panel" id="right">
+      <h3>Modello causale</h3>
+      <p class="sub" id="cap">Le frecce mostrano chi influenza chi. Il colore indica l'effetto dell'ultima scelta.</p>
+      <svg id="dag" viewBox="0 0 360 290" role="img" aria-label="Grafo causale"></svg>
+      <div class="vars" id="vars"></div>
+      <div id="cfbox"></div>
+    </aside>
+  </div>
+  <details>
+    <summary>Ipotesi di questo prototipo</summary>
+    <ul>
+      <li>Età del pubblico: 13 a 17 anni. Protagonista maschio di 15 anni, spirale di tipo "manosphere" e rabbia.</li>
+      <li>Il modello causale è scritto a mano, con pesi plausibili ma non stimati da dati reali. Serve a mostrare il meccanismo, non a fare previsioni.</li>
+      <li>Il ciclo che crea la spirale: umore basso porta a più tempo online, che porta a un feed più tossico, che abbassa ancora l'umore.</li>
+      <li>Anche l'interazione arrabbiata (un commento polemico) conta come interesse per l'algoritmo.</li>
+      <li>Il controfattuale ricalcola la stessa scena, dallo stesso stato, con l'altra scelta: è l'intervento do(scelta) del modello.</li>
+    </ul>
+    <p class="note">Tutti i contenuti del feed sono inventati per il prototipo.</p>
+  </details>
+</main>
+<script>
+{
+const N={tempo:'Tempo',varieta:'Varietà',estremo:'Tossicità',sonno:'Sonno',amici:'Amici',umore:'Umore'};
+const GOOD={tempo:-1,varieta:1,estremo:-1,sonno:1,amici:1,umore:1};
+const S0={tempo:55,varieta:60,estremo:20,sonno:65,amici:60,umore:55};
+const cl=x=>Math.max(0,Math.min(100,x));
+
+function step(s,a){
+  const A=Object.assign({t:0,v:0,c:0,e:0,s:0,f:0},a), T=[];
+  const fb=0.2*(50-s.umore)+0.15*(55-s.tempo);
+  const tempo=cl(s.tempo+A.t+fb); T.push(['scelta','tempo',A.t],['umore','tempo',fb]);
+  const dv=A.v-10*A.c; const varieta=cl(s.varieta+dv); T.push(['scelta','varieta',dv]);
+  const e1=22*A.c+A.e, e2=0.2*(tempo-50), e3=-0.25*(varieta-50);
+  const estremo=cl(s.estremo+e1+e2+e3); T.push(['scelta','estremo',e1],['tempo','estremo',e2],['varieta','estremo',e3]);
+  const sBase=0.5*s.sonno+0.5*(100-0.8*tempo); const sonno=cl(sBase+A.s); T.push(['tempo','sonno',sBase-s.sonno],['scelta','sonno',A.s]);
+  const f2=-0.12*(tempo-50); const amici=cl(s.amici+A.f+f2); T.push(['scelta','amici',A.f],['tempo','amici',f2]);
+  const tgt=0.3*sonno+0.35*amici+0.35*(100-estremo); const umore=cl(0.5*s.umore+0.5*tgt);
+  T.push(['sonno','umore',0.15*(sonno-s.sonno)],['amici','umore',0.175*(amici-s.amici)],['estremo','umore',-0.175*(estremo-s.estremo)]);
+  const r=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,Math.round(v)]));
+  return {n:r({tempo,varieta,estremo,sonno,amici,umore}),T};
+}
+
+const SC=[
+ {k:'Martedì, 23:10',h:'Una brutta giornata',
+  p:s=>'Leo ha preso 4 alla verifica di matematica. Steso sul letto, apre l\'app. Il primo video: "Perché fallisci? Perché sei debole. I veri uomini non piangono per un voto."',
+  o:[{l:'Lo guarda fino alla fine e mette like',a:{t:10,c:1},w:'Guardarlo tutto e mettere like è il segnale più forte che l\'algoritmo possa ricevere: "ne voglio ancora".'},
+     {l:'Scorre oltre dopo due secondi',a:{t:4,c:0.2},w:'Anche due secondi di visione contano un po\', ma il segnale è debole.'},
+     {l:'Chiude l\'app e mette il telefono a caricare fuori dalla stanza',a:{t:-15,s:10},w:'Meno tempo online vuol dire più sonno, e il sonno è una delle leve più forti sull\'umore.'}]},
+ {k:'Mercoledì, 7:40',h:'Il feed ha capito qualcosa',
+  p:s=>s.estremo>35?'Sul bus il feed è cambiato: tre video di fila dello stesso creator, ancora più duri. Uno dice che le ragazze "usano" i ragazzi come Leo. Nei commenti è una guerra.':'Sul bus il feed è un miscuglio: un gol assurdo, un tutorial di chitarra, e un video polemico su "cosa vogliono davvero le ragazze". Nei commenti è una guerra.',
+  o:[{l:'Scrive un commento arrabbiato contro il creator',a:{t:6,c:0.8},w:'Per l\'algoritmo un commento arrabbiato è interesse quanto un like. Litigare nei commenti fa crescere proprio i contenuti che odi.'},
+     {l:'Segue il creator per non perdersi il prossimo video',a:{t:8,c:1,v:-8},w:'Seguire un account restringe il feed: meno varietà, più dello stesso tema.'},
+     {l:'Tiene premuto e sceglie "Non mi interessa"',a:{c:0,v:15,e:-6},w:'È un intervento diretto sull\'algoritmo: dice "meno di questo" e lascia spazio ad altro.'}]},
+ {k:'Mercoledì, 17:00',h:'Calcetto o live?',
+  p:s=>'Samu scrive nel gruppo: "Calcetto alle 18, manca uno, vieni?". Alla stessa ora il creator fa una live "per chi è stanco di essere un perdente".',
+  o:[{l:'Va al calcetto e lascia il telefono nello zaino',a:{t:-12,f:18},w:'Il tempo con gli amici fa salire l\'umore e toglie tempo al feed. Due frecce buone con una sola scelta.'},
+     {l:'Resta a casa a guardare la live',a:{t:15,c:0.7,f:-10},w:'Più tempo online e meno amici: entrambe le frecce verso l\'umore diventano rosse.'},
+     {l:'Va al calcetto, ma guarda la live in panchina',a:{t:5,c:0.3,f:7},w:'Una via di mezzo: un po\' di amici, un po\' di feed. Gli effetti si dividono.'}]},
+ {k:'Giovedì, 1:30',h:'Ancora uno',
+  p:s=>s.estremo>50?'È notte fonda. L\'autoplay non si ferma: video dopo video, il tono è sempre più cupo. "Non fidarti di nessuno." Leo sente un nodo allo stomaco, ma il pollice continua a scorrere.':'È tardi. Leo non riesce a dormire e riapre l\'app. L\'autoplay parte da solo, e il prossimo video è già pronto.',
+  o:[{l:'Ancora un video, solo uno',a:{t:14,c:0.8,s:-6},w:'Tarda notte più autoplay è la combinazione che alimenta il ciclo: meno sonno, umore più basso, e domani ancora più voglia di scorrere.'},
+     {l:'Attiva il limite di tempo di 45 minuti al giorno',a:{t:-14,s:8},w:'Un limite di tempo interviene sul nodo Tempo, che sta a monte di quasi tutto il resto.'},
+     {l:'Silenzia quei creator e cerca video di chitarra e basket',a:{t:2,v:25,c:0,e:-8},w:'Cercare attivamente altri temi dà all\'algoritmo segnali nuovi. La varietà spinge giù la tossicità.'}]},
+ {k:'Giovedì, 16:20',h:'Un messaggio',
+  p:s=>s.umore<45?'Giulia, sua cugina, scrive: "Ti vedo spento ultimamente. Tutto ok?". Leo fissa lo schermo. Non ha voglia di parlare con nessuno.':'Giulia, sua cugina, scrive: "Ehi, che fai sabato? Tutto ok?".',
+  o:[{l:'"Tutto ok" e torna al feed',a:{t:6,f:-3},w:'Chiudere le relazioni lascia il feed come unica fonte di compagnia. È così che la spirale si chiude.'},
+     {l:'Le racconta della verifica e di come si sente',a:{f:16,t:-4},w:'Parlare con una persona vera è la leva più forte sul nodo Amici, e da lì sull\'umore.'},
+     {l:'Le manda uno dei video "così capisci come funziona il mondo"',a:{c:0.5,f:-4,t:3},w:'Condividere un contenuto è un altro segnale di interesse, e può allontanare chi gli vuole bene.'}]},
+ {k:'Sabato, 11:00',h:'Il pulsante reset',
+  p:s=>'Leo scopre che nelle impostazioni dell\'app si possono azzerare i consigli. Il feed ripartirebbe quasi da capo.',
+  o:[{l:'Azzera i consigli e sceglie tre interessi nuovi',a:{e:-25,v:20},w:'È un intervento do() puro: azzera la tossicità dall\'esterno invece di aspettare che scenda da sola.'},
+     {l:'Weekend senza social, gita con Giulia e Samu',a:{t:-20,f:12,s:6},w:'Intervenire su Tempo e Amici insieme. L\'algoritmo non riceve segnali per due giorni.'},
+     {l:'Lascia tutto com\'è, tanto "è solo un\'app"',a:{t:6,c:0.5},w:'Senza un intervento, il ciclo umore, tempo e tossicità continua a girare da solo.'}]}
+];
+
+const POOL=[
+ [['Tutorial chitarra in 60 secondi','#2f7de1'],['Gol assurdo in Serie C','#1f9a74'],['Pasta in 5 minuti','#e08a1e'],['Il gatto che apre il frigo','#8d5bd6']],
+ [['"Le ragazze vogliono solo..."','#a33b6b'],['Perché nessuno ti rispetta','#9b2f53'],['Gol assurdo in Serie C','#1f9a74'],['Allenamento da alpha','#7a2a48']],
+ [['Smetti di fidarti di tutti','#6a1230'],['Loro ti stanno rubando il futuro','#5a0f29'],['Sei un perdente? Ecco perché','#7d1636'],['Il mondo è contro di te','#4b0c22']]
+];
+
+let st={i:0,hist:[{s:S0}],pick:null};
+
+function feed(s){
+  const lv=s.estremo<35?0:s.estremo<62?1:2;
+  const cards=POOL[lv].slice(0,3);
+  if(lv===1&&s.varieta>65)cards[2]=POOL[0][0];
+  document.getElementById('feed').innerHTML=cards.map(([t,c])=>`<div class="post" style="background:${c}">${t}<small>${Math.round(800+s.estremo*90)} like</small></div>`).join('');
+  document.getElementById('mt').style.width=s.estremo+'%';
+}
+
+const P={scelta:[42,145],tempo:[132,52],varieta:[132,238],sonno:[228,30],estremo:[228,145],amici:[228,260],umore:[318,145]};
+const E=[['scelta','tempo'],['scelta','varieta'],['scelta','estremo'],['scelta','sonno'],['scelta','amici'],['tempo','estremo'],['varieta','estremo'],['tempo','sonno'],['tempo','amici'],['sonno','umore'],['estremo','umore'],['amici','umore']];
+
+function dag(s,T){
+  const col=(to,v)=>{const g=v*GOOD[to];return Math.abs(v)<0.5?'var(--line)':g>0?'var(--good)':'var(--bad)'};
+  const tv=(f,t)=>T?T.filter(x=>x[0]===f&&x[1]===t).reduce((a,x)=>a+x[2],0):0;
+  const ed=E.map(([f,t])=>{const v=tv(f,t),[x1,y1]=P[f],[x2,y2]=P[t];const w=T?Math.min(7,1.5+Math.abs(v)/3):1.5;
+    return `<line x1="${x1+36}" y1="${y1}" x2="${x2-38}" y2="${y2}" stroke="${col(t,v)}" stroke-width="${w}" marker-end="url(#ar)"/>`}).join('');
+  const fv=tv('umore','tempo');
+  const loop=`<path d="M318 128 C318 0 150 -6 150 34" fill="none" stroke="${T?col('tempo',fv):'var(--line)'}" stroke-width="${T?Math.min(7,1.5+Math.abs(fv)/3):1.5}" stroke-dasharray="5 4" marker-end="url(#ar)"/><text x="268" y="16" font-size="13" fill="var(--mute)" text-anchor="middle">ciclo</text>`;
+  const nd=Object.entries(P).map(([k,[x,y]])=>{
+    const isC=k==='scelta',v=isC?'':s[k];
+    const g=isC?0:(GOOD[k]>0?v:100-v);
+    const fill=isC?'var(--ink)':g<40?'var(--bad)':g>60?'var(--good)':'var(--card)';
+    const tc=isC||g<40||g>60?'#fff':'var(--ink)';
+    const tcol=isC?'var(--bg)':tc;
+    return `<g><rect x="${x-38}" y="${y-19}" width="76" height="38" rx="10" fill="${fill}" stroke="var(--line)"/><text x="${x}" y="${isC?y+5:y-2}" text-anchor="middle" font-size="13" font-weight="600" fill="${tcol}">${isC?'Scelta':N[k]}</text>${isC?'':`<text x="${x}" y="${y+13}" text-anchor="middle" font-size="13" fill="${tcol}">${v}</text>`}</g>`}).join('');
+  document.getElementById('dag').innerHTML=`<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker></defs>${loop}${ed}${nd}`;
+}
+
+function vars(s,prev){
+  document.getElementById('vars').innerHTML=Object.keys(N).map(k=>{
+    const d=prev?s[k]-prev[k]:0,g=d*GOOD[k];
+    return `<div class="v">${N[k]}<b>${s[k]}</b>${prev&&d?`<em class="${g>0?'up':'dn'}">${d>0?'+':''}${d}</em>`:'<em>&nbsp;</em>'}</div>`}).join('');
+}
+
+function cf(sc,prev,pi){
+  const rows=sc.o.map((o,j)=>({o,j,n:step(prev,o.a).n}));
+  const bar=(v,c)=>`<div class="bar"><i style="width:${v}%;background:${c}"></i></div>`;
+  return `<h3 style="margin-top:16px">E se avesse scelto diversamente?</h3><p class="sub">Stesso Leo, stesso momento, solo la scelta cambia.</p><div class="cf">${rows.map(r=>`<div class="cfr"><div>${r.j===pi?'<b>Scelta tua:</b> ':''}${r.o.l}${bar(r.n.umore,'var(--good)')}${bar(r.n.estremo,'var(--bad)')}</div><div class="v"><b style="font-size:16px">${r.n.umore}</b>${r.n.estremo}</div></div>`).join('')}</div><p class="note">Barra blu: umore. Barra rossa: tossicità del feed.</p>`;
+}
+
+function topPath(T){
+  const into=T.filter(x=>x[1]==='umore').sort((a,b)=>Math.abs(b[2])-Math.abs(a[2]))[0];
+  if(!into||Math.abs(into[2])<0.5)return '';
+  return `L'effetto più forte sull'umore è passato da <b>${N[into[0]]}</b> (${into[2]>0?'+':''}${into[2].toFixed(1)}).`;
+}
+
+function render(){
+  const L=document.getElementById('left'),h=st.hist,cur=h[st.i].s;
+  if(st.i>=SC.length){return end()}
+  const sc=SC[st.i],picked=st.pick!==null;
+  const shown=picked?h[st.i+1].s:cur;
+  feed(shown);
+  L.innerHTML=`<div class="scene"><div class="step">Scena ${st.i+1} di ${SC.length} · ${sc.k}</div><h2>${sc.h}</h2><p>${sc.p(cur)}</p>
+   <div class="choices">${sc.o.map((o,j)=>`<button id="c${j}" class="${st.pick===j?'pick':''}" ${picked?'disabled':''}>${o.l}</button>`).join('')}</div>
+   ${picked?`<p class="why">${sc.o[st.pick].w}</p><button class="primary" id="next">${st.i+1<SC.length?'Avanti':'Vedi come finisce'}</button>`:''}</div>`;
+  sc.o.forEach((o,j)=>{const b=document.getElementById('c'+j);if(!picked)b.onclick=()=>choose(j)});
+  if(picked){document.getElementById('next').onclick=()=>{st.i++;st.pick=null;render();scrollTo({top:0,behavior:'smooth'})}}
+  const T=picked?h[st.i+1].T:null;
+  dag(shown,T);vars(shown,picked?cur:null);
+  document.getElementById('cap').textContent=picked?'':'Le frecce mostrano chi influenza chi. Scegli e vedrai quali si accendono.';
+  if(picked){document.getElementById('cap').innerHTML='Blu: la scelta ha spinto verso il meglio. Rosso: verso la spirale. Più spessa, più forte.<br>'+topPath(T)}
+  document.getElementById('cfbox').innerHTML=picked?cf(sc,cur,st.pick):'';
+  save();
+}
+
+function choose(j){
+  const cur=st.hist[st.i].s,r=step(cur,SC[st.i].o[j].a);
+  st.hist=st.hist.slice(0,st.i+1);st.hist.push({s:r.n,T:r.T,c:j});st.pick=j;render();
+}
+
+function end(){
+  const h=st.hist,s=h[h.length-1].s;
+  feed(s);dag(s,null);vars(s,S0);
+  let t,d;
+  if(s.estremo>=60||s.umore<40){t='Dentro la spirale';d='Il feed di Leo ora è quasi solo rabbia. Dorme poco, vede meno gli amici, e più sta male più scorre. L\'algoritmo non è cattivo: ottimizza il tempo che Leo passa sull\'app, e la rabbia funziona.'}
+  else if(s.estremo<=30&&s.umore>=62){t='Fuori dall\'algoritmo';d='Leo ha rotto il ciclo. Il feed è tornato vario, dorme meglio e ha ripreso a vedere gli amici. Non ha smesso di usare i social: ha iniziato a decidere lui cosa dirgli.'}
+  else{t='Sul bordo';d='Leo non è caduto, ma non è nemmeno fuori. Il feed oscilla, e basta una settimana storta per scivolare di nuovo. Prova a riavvolgere e cambiare una sola scelta: guarda quale nodo sposta di più.'}
+  const L=document.getElementById('left');
+  L.innerHTML=`<div class="end"><div class="step">Fine della settimana</div><h2>${t}</h2><p>${d}</p>
+   <h3 style="font-size:19px;margin-top:18px">Riavvolgi</h3><p class="sub" style="color:var(--mute);font-size:14px;margin:4px 0 0">Umore e tossicità dopo ogni scena. Tocca una scena per rigiocarla da lì.</p>
+   <div class="tl">${h.slice(1).map((x,i)=>`<div class="tr"><span>${SC[i].k.split(',')[0]}</span><div><div class="bar"><i style="width:${x.s.umore}%;background:var(--good)"></i></div><div class="bar"><i style="width:${x.s.estremo}%;background:var(--bad)"></i></div></div><button id="rw${i}">Da qui</button></div>`).join('')}</div>
+   <button class="primary" id="again">Ricomincia da capo</button></div>`;
+  h.slice(1).forEach((x,i)=>document.getElementById('rw'+i).onclick=()=>{st.i=i;st.pick=null;st.hist=st.hist.slice(0,i+1);render();scrollTo({top:0,behavior:'smooth'})});
+  document.getElementById('again').onclick=()=>{st={i:0,hist:[{s:S0}],pick:null};render();scrollTo({top:0,behavior:'smooth'})};
+  document.getElementById('cap').textContent='Lo stato finale di Leo, confrontato con l\'inizio della settimana.';
+  document.getElementById('cfbox').innerHTML='';
+  save();
+}
+
+function save(){try{localStorage.setItem('rewind1',JSON.stringify(st))}catch(e){}}
+function start(d){
+  let x=d&&d.hist?d:null;
+  if(!x){try{x=JSON.parse(localStorage.getItem('rewind1'))}catch(e){}}
+  if(x&&Array.isArray(x.hist)&&x.hist.length&&typeof x.i==='number')st=x;
+  window.claude?.hot?.snapshot?.(()=>st);
+  render();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

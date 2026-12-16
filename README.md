@@ -4,6 +4,8 @@ Gioco a bivi per aiutare i ragazzi a capire come le scelte sui social li portano
 
 ## Il prototipo
 
+**Gioca subito:** [pgallo.github.io/rewind](https://pgallo.github.io/rewind/) (si apre anche dal telefono).
+
 `prototipo/index.html` è una pagina unica, senza dipendenze da installare. Per provarla basta aprirla in un browser, oppure servirla con un server statico:
 
 ```sh
